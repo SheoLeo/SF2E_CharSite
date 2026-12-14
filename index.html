@@ -1,0 +1,3185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Starfinder 2e — Лист персонажа</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131b29;
+      --panel-alt: #192336;
+      --border: #2a3954;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --danger: #ef4444;
+      --input-bg: #0e1522;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    /* Верхняя панель управления */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    .toolbar-title span { color: var(--accent-2); }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input {
+      width: auto;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    button, .btn-label {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button:hover, .btn-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #04101a;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+      color: #04101a;
+    }
+
+    button.active-mode {
+      background: var(--accent-2);
+      color: #111;
+      border-color: var(--accent-2);
+    }
+
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    button.small {
+      padding: 3px 8px;
+      font-size: 12px;
+    }
+
+    .badge-count {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Элементы только для печати */
+    .print-only { display: none; }
+    #printableDossier { display: none; }
+
+    .print-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: #141c2b;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-bottom: 3px solid #0284c7;
+      border-radius: 4px 4px 0 0;
+      margin-bottom: 6px;
+    }
+
+    .print-banner-brand {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .print-banner-brand span { color: #38bdf8; }
+
+    .print-banner-sub {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .print-mirror {
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .prof-badge-print {
+      display: none;
+      font-weight: 800;
+      font-size: 10px;
+      width: 20px;
+      height: 17px;
+      line-height: 15px;
+      text-align: center;
+      border-radius: 3px;
+      border: 1px solid #94a3b8;
+      color: #64748b;
+    }
+
+    .prof-badge-print.rank-1 { background: #e2e8f0; border-color: #334155; color: #0f172a; }
+    .prof-badge-print.rank-2 { background: #334155; border-color: #334155; color: #ffffff; }
+    .prof-badge-print.rank-3 { background: #0369a1; border-color: #0369a1; color: #ffffff; }
+    .prof-badge-print.rank-4 { background: #b45309; border-color: #b45309; color: #ffffff; }
+
+    /* Основной контейнер */
+    .sheet {
+      max-width: 1240px;
+      margin: 20px auto 50px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-block {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .card-hint { font-size: 11px; color: var(--muted); }
+
+    /* Поля ввода */
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    textarea {
+      resize: vertical;
+      min-height: 54px;
+      overflow-y: hidden;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Шапка персонажа с крупным портретом */
+    .header-grid {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .portrait-box {
+      position: relative;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: radial-gradient(circle at center, #162033 0%, #0b101b 100%);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 295px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .portrait-box:hover { border-color: var(--accent); }
+
+    .portrait-box img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      transition: transform 0.25s ease;
+    }
+
+    .portrait-box.has-img:hover img { transform: scale(1.02); }
+
+    .portrait-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 6px;
+      background: linear-gradient(transparent, rgba(7, 11, 18, 0.92));
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      opacity: 0.92;
+      z-index: 2;
+    }
+
+    .portrait-controls button {
+      padding: 3px 7px;
+      font-size: 11px;
+      background: rgba(19, 27, 41, 0.88);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      align-content: space-between;
+    }
+
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+
+    .hero-points {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 31px;
+      padding: 0 6px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .hero-points input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-2);
+      cursor: pointer;
+    }
+
+    /* Характеристики */
+    .attrs-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .attr-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .attr-box .abbr {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+    }
+
+    .attr-box .fullname { font-size: 10px; color: var(--muted); }
+
+    .attr-box input {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      width: 72px;
+      padding: 4px;
+    }
+
+    .attr-print-val {
+      display: none;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #0f172a;
+    }
+
+    /* Сетка основных колонок */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.48fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .col-stack { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Боевые блоки */
+    .combat-top { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; }
+
+    .stat-big {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+    }
+
+    .big-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .big-value { font-size: 26px; font-weight: 800; color: var(--accent-2); }
+
+    .mini-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .mini-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mini-row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+
+    .saves-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .save-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .save-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .calc-pill {
+      display: inline-block;
+      min-width: 36px;
+      text-align: center;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    /* Таблица навыков */
+    .skills-table { width: 100%; border-collapse: collapse; }
+
+    .skills-table th {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: left;
+      padding: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .skills-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid rgba(42, 57, 84, 0.45);
+      vertical-align: middle;
+    }
+
+    .skills-table .skill-name { font-weight: 600; font-size: 13px; }
+    .skills-table .skill-attr { font-size: 11px; color: var(--muted); text-align: center; }
+
+    .skills-table input[type="number"],
+    .skills-table select { padding: 3px 4px; font-size: 12px; }
+
+    .acp-tag { font-size: 10px; color: var(--accent-2); margin-left: 2px; }
+
+    /* Динамические списки */
+    .dyn-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .dyn-row {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dyn-grid-lore { display: grid; grid-template-columns: 1.8fr 0.85fr 0.6fr auto auto; gap: 6px; align-items: center; }
+    .dyn-grid-attack { display: grid; grid-template-columns: 2fr 0.75fr 1.15fr 1fr auto; gap: 6px; align-items: end; }
+    .dyn-grid-item { display: grid; grid-template-columns: 2.2fr 0.55fr 0.65fr 1.5fr auto; gap: 6px; align-items: center; }
+    .dyn-grid-feat { display: grid; grid-template-columns: 1.7fr 0.9fr auto; gap: 6px; align-items: center; }
+    .dyn-grid-spell { display: grid; grid-template-columns: 0.55fr 1.9fr 0.8fr 1.7fr auto; gap: 6px; align-items: center; }
+
+    .bulk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .bulk-status.over { color: var(--danger); font-weight: 700; }
+    .bulk-status.encumbered { color: var(--accent-2); font-weight: 700; }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      margin: 6px 0 10px;
+    }
+
+    .slot-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .slot-box input { margin-top: 3px; text-align: center; padding: 2px; font-size: 12px; }
+
+    .two-col-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* ================================================================
+       МОДАЛЬНЫЕ ОКНА: ГАЛЕРЕЯ, ДОСЬЕ И LIGHTBOX
+       ================================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(5, 8, 15, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-window {
+      width: 100%;
+      max-width: 1060px;
+      max-height: 92vh;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .modal-head-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-head-controls select {
+      width: auto;
+      padding: 5px 8px;
+      font-size: 12px;
+      background: var(--input-bg);
+    }
+
+    .modal-body { padding: 18px; overflow-y: auto; }
+
+    .gallery-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .char-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s, border-color 0.18s;
+    }
+
+    .char-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+
+    .char-card-art {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: radial-gradient(circle at center, #1b2840 0%, #0b101b 100%);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .char-card-art img { width: 100%; height: 100%; object-fit: cover; }
+
+    .char-card-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(11, 15, 23, 0.85);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .char-card-lvl {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(11, 15, 23, 0.85);
+      border: 1px solid var(--accent-2);
+      color: var(--accent-2);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .char-card-info {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .char-card-name { font-size: 15px; font-weight: 700; color: var(--text); }
+    .char-card-sub { font-size: 12px; color: var(--accent); }
+
+    .char-card-quote {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .char-card-actions {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px 10px;
+      border-top: 1px solid rgba(42, 57, 84, 0.5);
+    }
+
+    .char-card-actions button { flex: 1; justify-content: center; font-size: 12px; padding: 5px 6px; }
+    .char-card-actions button.icon-only { flex: 0 0 auto; padding: 5px 8px; }
+
+    /* Модалка Досье */
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 390px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .dossier-art-wrap {
+      background: #080c14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+      max-height: 74vh;
+    }
+
+    .dossier-art-wrap img {
+      width: 100%;
+      height: 100%;
+      max-height: 74vh;
+      object-fit: contain;
+      display: block;
+    }
+
+    .dossier-name { margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; }
+    .dossier-sub { font-size: 14px; color: var(--accent); font-weight: 600; margin: 4px 0 12px; }
+
+    .dossier-quote {
+      background: var(--panel-alt);
+      border-left: 3px solid var(--accent-2);
+      padding: 10px 12px;
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+
+    .dossier-stats-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .dossier-stat {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .dossier-stat span { display: block; font-size: 10px; color: var(--muted); }
+    .dossier-stat strong { font-size: 16px; color: var(--accent); }
+
+    .dossier-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .dossier-pill {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .dossier-skills-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .dossier-skill-chip {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+    }
+
+    .dossier-skill-chip strong { color: var(--accent); }
+
+    .dossier-bio {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      white-space: pre-wrap;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      max-height: 230px;
+      overflow-y: auto;
+    }
+
+    /* Полноэкранный Lightbox */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      background: rgba(3, 5, 10, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    .lightbox-backdrop.open { display: flex; }
+
+    .lightbox-backdrop img {
+      max-width: 94vw;
+      max-height: 84vh;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 500;
+      background: var(--panel-alt);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .status-toast.show { opacity: 1; }
+
+    @media (max-width: 960px) {
+      .main-grid, .combat-top, .two-col-bottom, .dossier-grid { grid-template-columns: 1fr; }
+      .header-grid { grid-template-columns: 200px 1fr; }
+      .attrs-grid { grid-template-columns: repeat(3, 1fr); }
+      .slots-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .header-grid { grid-template-columns: 1fr; }
+      .portrait-box { min-height: 320px; max-width: 280px; margin: 0 auto; width: 100%; }
+      .meta-grid { grid-template-columns: repeat(2, 1fr); }
+      .span-3, .span-4 { grid-column: span 2; }
+      .saves-grid { grid-template-columns: 1fr; }
+      .dyn-grid-attack, .dyn-grid-item, .dyn-grid-spell { grid-template-columns: 1fr 1fr; }
+      .dossier-stats-row { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* ================================================================
+       РЕЖИМ ПРЕДПРОСМОТРА A4 НА ЭКРАНЕ
+       ================================================================ */
+    body.print-preview { background: #475569; color: #0f172a; }
+
+    body.print-preview .sheet {
+      max-width: 210mm;
+      margin: 20px auto 40px;
+      padding: 0;
+      gap: 20px;
+    }
+
+    body.print-preview .page-block {
+      background: #ffffff;
+      padding: 8mm 9mm;
+      min-height: 297mm;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border-radius: 2px;
+      gap: 7px;
+    }
+
+    body.print-preview .no-print-in-view,
+    body.print-preview .card-hint,
+    body.print-preview .portrait-controls { display: none !important; }
+
+    body.print-preview .print-banner { display: flex; }
+    body.print-preview .print-only { display: inline-block; }
+    body.print-preview .screen-only { display: none !important; }
+    body.print-preview .prof-badge-print { display: inline-block; }
+    body.print-preview .attr-print-val { display: block; }
+    body.print-preview .attr-box input { display: none; }
+    body.print-preview textarea { display: none !important; }
+    body.print-preview .print-mirror { display: block; }
+    body.print-preview.hide-spells-print #spellsCard { display: none !important; }
+    body.print-preview.hide-spells-print .two-col-bottom { grid-template-columns: 1fr; }
+
+    body.print-preview .card { background: #ffffff; border: 1px solid #94a3b8; border-radius: 3px; padding: 6px 8px; }
+    body.print-preview .card-header { background: #1e293b; color: #ffffff; margin: -6px -8px 6px -8px; padding: 3px 8px; border-bottom: 2px solid #0284c7; border-radius: 2px 2px 0 0; }
+    body.print-preview .card-title { color: #ffffff; font-size: 9.5px; letter-spacing: 0.1em; }
+    body.print-preview .header-grid { grid-template-columns: 145px 1fr; gap: 11px; }
+    body.print-preview .portrait-box { background: #f8fafc; border: 1.5px solid #1e293b; border-radius: 4px; min-height: 185px; height: 185px; color: #94a3b8; font-size: 9px; }
+    body.print-preview .meta-grid { grid-template-columns: repeat(4, 1fr); gap: 5px 8px; }
+    body.print-preview .span-2 { grid-column: span 2; }
+    body.print-preview .span-4 { grid-column: span 4; }
+    body.print-preview label.field { font-size: 7.5px; font-weight: 700; color: #475569; gap: 1px; }
+
+    body.print-preview input[type="text"],
+    body.print-preview input[type="number"],
+    body.print-preview select {
+      background: transparent;
+      color: #0f172a;
+      border: none;
+      border-bottom: 1px solid #94a3b8;
+      border-radius: 0;
+      padding: 1px 2px;
+      font-size: 10px;
+      font-weight: 600;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: textfield;
+    }
+
+    body.print-preview input::placeholder { color: transparent !important; }
+    body.print-preview input[type="number"]::-webkit-outer-spin-button,
+    body.print-preview input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    body.print-preview .hero-points { background: transparent; border: none; border-bottom: 1px solid #94a3b8; border-radius: 0; height: 18px; padding: 0; gap: 6px; }
+    body.print-preview .hero-points input[type="checkbox"] { width: 11px; height: 11px; accent-color: #0f172a; }
+    body.print-preview .attrs-grid { gap: 6px; }
+    body.print-preview .attr-box { background: #f8fafc; border: 1.5px solid #334155; border-radius: 4px; padding: 0 0 3px 0; gap: 2px; overflow: hidden; }
+    body.print-preview .attr-box .abbr { width: 100%; background: #1e293b; color: #ffffff; font-size: 8.5px; padding: 2px 0; }
+    body.print-preview .attr-box .fullname { font-size: 7.5px; color: #475569; }
+    body.print-preview .attr-print-val { font-size: 17px; }
+    body.print-preview .main-grid { grid-template-columns: 0.96fr 1.38fr; gap: 8px; }
+    body.print-preview .col-stack { gap: 7px; }
+    body.print-preview .skills-table th { font-size: 7.5px; color: #334155; padding: 2px 3px; border-bottom: 1.5px solid #334155; }
+    body.print-preview .skills-table td { padding: 1.5px 3px; border-bottom: 1px solid #e2e8f0; font-size: 9.5px; }
+    body.print-preview .skills-table tbody tr:nth-child(even) { background: #f8fafc; }
+    body.print-preview .skills-table .skill-name { font-size: 9.5px; color: #0f172a; }
+    body.print-preview .skills-table .skill-attr { font-size: 8px; color: #475569; font-weight: 700; }
+    body.print-preview .acp-tag { color: #0f172a; font-weight: 700; }
+    body.print-preview .calc-pill { min-width: 26px; padding: 1px 4px; font-size: 10px; font-weight: 800; background: #f1f5f9; border: 1px solid #334155; color: #0f172a; border-radius: 3px; }
+    body.print-preview .combat-top { gap: 7px; }
+    body.print-preview .stat-big { background: #f8fafc; border: 1px solid #64748b; border-radius: 4px; padding: 5px 6px; }
+    body.print-preview .big-badge { margin-bottom: 4px; }
+    body.print-preview .big-badge span:first-child { font-size: 9.5px !important; text-transform: uppercase; color: #1e293b; }
+    body.print-preview .big-value { font-size: 18px; color: #0f172a; background: #ffffff; border: 2px solid #0f172a; border-radius: 4px; padding: 0 7px; line-height: 1.25; }
+    body.print-preview .saves-grid { gap: 6px; margin-top: 6px; }
+    body.print-preview .save-card { background: #f8fafc; border: 1px solid #64748b; border-radius: 4px; padding: 4px 6px; gap: 3px; }
+    body.print-preview .save-head { font-size: 9px; color: #0f172a; }
+    body.print-preview .dyn-list { gap: 4px; }
+    body.print-preview .dyn-row { background: #ffffff; border: 1px solid #cbd5e1; border-left: 3px solid #334155; border-radius: 2px; padding: 4px 6px; gap: 3px; }
+    body.print-preview .dyn-grid-lore { grid-template-columns: 1.8fr auto 0.45fr auto; gap: 5px; }
+    body.print-preview .dyn-grid-attack { grid-template-columns: 2fr 0.65fr 1.15fr 1fr; gap: 5px; }
+    body.print-preview .dyn-grid-feat { grid-template-columns: 1.8fr 0.8fr; gap: 5px; }
+    body.print-preview .dyn-grid-item { grid-template-columns: 2.3fr 0.5fr 0.6fr 1.4fr; gap: 5px; }
+    body.print-preview .dyn-grid-spell { grid-template-columns: 0.45fr 1.9fr 0.75fr 1.8fr; gap: 5px; }
+    body.print-preview .print-mirror { font-size: 9px; line-height: 1.3; color: #1e293b; padding-top: 2px; }
+    body.print-preview .print-mirror.empty-note { min-height: 20px; border-bottom: 1px dotted #cbd5e1; }
+    body.print-preview .bulk-bar { background: #f1f5f9; border: 1px solid #94a3b8; padding: 4px 8px; margin-bottom: 6px; font-size: 9.5px; color: #0f172a; }
+    body.print-preview .slot-box { background: #f8fafc; border: 1px solid #94a3b8; padding: 2px; font-size: 8px; }
+    body.print-preview .slot-box input { font-size: 9px; border-bottom: none; }
+    body.print-preview .two-col-bottom { gap: 8px; }
+
+    /* ================================================================
+       СТИЛИ ПЕЧАТНОЙ ВИЗИТКИ И ПОЛНОГО ДОСЬЕ (#printableDossier)
+       ================================================================ */
+    .pcard-cut-wrap {
+      border: 1px dashed #94a3b8;
+      padding: 3mm;
+      margin: 0 auto 8mm auto;
+      width: 190mm;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      background: #ffffff;
+    }
+
+    .pcard {
+      display: grid;
+      grid-template-columns: 64mm 1fr;
+      border: 2px solid #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #ffffff;
+      color: #0f172a;
+      min-height: 112mm;
+    }
+
+    .pcard-art {
+      position: relative;
+      background: #0f172a;
+      border-right: 2px solid #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 10px;
+      overflow: hidden;
+    }
+
+    .pcard-art img {
+      width: 100%;
+      height: 100%;
+      min-height: 112mm;
+      max-height: 122mm;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pcard-art-badge {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
+    .pcard-body {
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+    }
+
+    .pcard-top {
+      background: #141c2b;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-bottom: 3px solid #0284c7;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .pcard-kicker {
+      font-size: 7.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    .pcard-name {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+      margin-top: 1px;
+    }
+
+    .pcard-sub {
+      font-size: 9.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .pcard-lvl {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 3px;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    .pcard-content {
+      padding: 7px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .pcard-quote {
+      background: #f8fafc;
+      border-left: 3px solid #f59e0b;
+      padding: 4px 8px;
+      font-style: italic;
+      font-size: 9.5px;
+      color: #1e293b;
+    }
+
+    .pcard-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .pcard-metric {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 3px 5px;
+      text-align: center;
+    }
+
+    .pcard-metric span {
+      display: block;
+      font-size: 7px;
+      text-transform: uppercase;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    .pcard-metric strong {
+      font-size: 12px;
+      color: #0f172a;
+    }
+
+    .pcard-attrs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+    }
+
+    .pcard-attr {
+      border: 1px solid #334155;
+      border-radius: 3px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .pcard-attr span {
+      display: block;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 7px;
+      font-weight: 700;
+      padding: 1px 0;
+    }
+
+    .pcard-attr strong {
+      display: block;
+      font-size: 11px;
+      color: #0f172a;
+      padding: 2px 0;
+      background: #f8fafc;
+    }
+
+    .pcard-section-label {
+      font-size: 7.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #0369a1;
+      margin-bottom: 2px;
+    }
+
+    .pcard-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .pcard-chip {
+      background: #f1f5f9;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 8.5px;
+      color: #0f172a;
+    }
+
+    .pcard-bio {
+      font-size: 8.8px;
+      line-height: 1.32;
+      color: #1e293b;
+      white-space: pre-wrap;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .pcard-foot {
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: #475569;
+    }
+
+    /* Полное досье формата A4 */
+    .pdossier-a4 {
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pdossier-banner {
+      background: #141c2b;
+      color: #ffffff;
+      padding: 8px 14px;
+      border-bottom: 4px solid #0284c7;
+      border-radius: 4px 4px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pdossier-hero {
+      display: grid;
+      grid-template-columns: 76mm 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .pdossier-portrait {
+      border: 2px solid #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #0f172a;
+      min-height: 102mm;
+      max-height: 108mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 11px;
+    }
+
+    .pdossier-portrait img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pdossier-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pdossier-title-box {
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 6px;
+    }
+
+    .pdossier-title-box h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.1;
+      color: #0f172a;
+    }
+
+    .pdossier-title-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-top: 3px;
+    }
+
+    .pdossier-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px 10px;
+      font-size: 9.5px;
+    }
+
+    .pdossier-meta-item strong {
+      color: #475569;
+      text-transform: uppercase;
+      font-size: 8px;
+      display: block;
+    }
+
+    .pdossier-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pdossier-box {
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      padding: 7px 9px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+
+    .pdossier-box-head {
+      background: #1e293b;
+      color: #ffffff;
+      margin: -7px -9px 7px -9px;
+      padding: 3px 9px;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      border-bottom: 2px solid #0284c7;
+      border-radius: 3px 3px 0 0;
+    }
+
+    .pdossier-list-item {
+      font-size: 9.5px;
+      padding: 3px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .pdossier-list-item:last-child { border-bottom: none; }
+
+    .pdossier-bio-full {
+      font-size: 10px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      color: #1e293b;
+      min-height: 36mm;
+    }
+
+    /* ================================================================
+       РЕАЛЬНАЯ ПЕЧАТЬ / PDF (@media print)
+       ================================================================ */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 7mm 9mm;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 10px;
+        line-height: 1.25;
+      }
+
+      .toolbar, .no-print, .no-print-in-view, .status-toast, .card-hint,
+      .screen-only, .portrait-controls, .modal-backdrop, .lightbox-backdrop {
+        display: none !important;
+      }
+
+      /* Режим печати визитки / досье */
+      body.printing-dossier .sheet {
+        display: none !important;
+      }
+
+      body.printing-dossier #printableDossier {
+        display: block !important;
+      }
+
+      /* Режим печати полного листа персонажа */
+      .print-banner { display: flex !important; }
+      .print-only { display: inline-block !important; }
+      .prof-badge-print { display: inline-block !important; }
+      .attr-print-val { display: block !important; }
+      .attr-box input { display: none !important; }
+      textarea { display: none !important; }
+      .print-mirror { display: block !important; }
+
+      body.hide-spells-print #spellsCard { display: none !important; }
+      body.hide-spells-print .two-col-bottom { grid-template-columns: 1fr !important; }
+
+      .sheet {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+      }
+
+      .page-block {
+        background: transparent !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+        box-shadow: none !important;
+        gap: 6px !important;
+      }
+
+      .page-break-before {
+        break-before: page;
+        page-break-before: always;
+      }
+
+      .card { background: #ffffff !important; border: 1px solid #94a3b8 !important; border-radius: 3px !important; padding: 5px 8px !important; }
+      .card-header { background: #1e293b !important; color: #ffffff !important; margin: -5px -8px 5px -8px !important; padding: 3px 8px !important; border-bottom: 2px solid #0284c7 !important; border-radius: 2px 2px 0 0 !important; break-after: avoid; }
+      .card-title { color: #ffffff !important; font-size: 9px !important; letter-spacing: 0.1em !important; }
+
+      .header-grid { grid-template-columns: 145px 1fr !important; gap: 10px !important; break-inside: avoid; }
+      .portrait-box { background: #f8fafc !important; border: 1.5px solid #1e293b !important; border-radius: 4px !important; min-height: 180px !important; height: 180px !important; color: #94a3b8 !important; font-size: 8.5px !important; }
+      .meta-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 4px 8px !important; }
+      .span-2 { grid-column: span 2 !important; }
+      .span-4 { grid-column: span 4 !important; }
+      label.field { font-size: 7.5px !important; font-weight: 700 !important; color: #475569 !important; gap: 1px !important; }
+
+      input[type="text"],
+      input[type="number"],
+      select {
+        background: transparent !important;
+        color: #0f172a !important;
+        border: none !important;
+        border-bottom: 1px solid #94a3b8 !important;
+        border-radius: 0 !important;
+        padding: 1px 2px !important;
+        font-size: 9.5px !important;
+        font-weight: 600 !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: textfield !important;
+      }
+
+      input::placeholder { color: transparent !important; }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+      .hero-points { background: transparent !important; border: none !important; border-bottom: 1px solid #94a3b8 !important; border-radius: 0 !important; height: 17px !important; padding: 0 !important; gap: 5px !important; }
+      .hero-points input[type="checkbox"] { width: 11px !important; height: 11px !important; accent-color: #0f172a !important; }
+      .attrs-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 6px !important; break-inside: avoid; }
+      .attr-box { background: #f8fafc !important; border: 1.5px solid #334155 !important; border-radius: 4px !important; padding: 0 0 2px 0 !important; gap: 1px !important; overflow: hidden; }
+      .attr-box .abbr { width: 100%; background: #1e293b !important; color: #ffffff !important; font-size: 8px !important; padding: 2px 0 !important; }
+      .attr-box .fullname { font-size: 7px !important; color: #475569 !important; }
+      .attr-print-val { font-size: 16px !important; }
+
+      .main-grid { grid-template-columns: 0.96fr 1.38fr !important; gap: 8px !important; }
+      .col-stack { gap: 6px !important; }
+      .skills-table th { font-size: 7.5px !important; color: #334155 !important; padding: 2px 3px !important; border-bottom: 1.5px solid #334155 !important; }
+      .skills-table td { padding: 1.2px 3px !important; border-bottom: 1px solid #e2e8f0 !important; }
+      .skills-table tr { break-inside: avoid; }
+      .skills-table tbody tr:nth-child(even) { background: #f8fafc !important; }
+      .skills-table .skill-name { font-size: 9px !important; color: #0f172a !important; }
+      .skills-table .skill-attr { font-size: 7.5px !important; color: #475569 !important; font-weight: 700; }
+      .acp-tag { color: #0f172a !important; font-weight: 700; }
+      .calc-pill { min-width: 25px !important; padding: 1px 4px !important; font-size: 9.5px !important; font-weight: 800 !important; background: #f1f5f9 !important; border: 1px solid #334155 !important; color: #0f172a !important; border-radius: 3px !important; }
+
+      .combat-top { grid-template-columns: 1fr 1.15fr !important; gap: 6px !important; break-inside: avoid; }
+      .stat-big { background: #f8fafc !important; border: 1px solid #64748b !important; border-radius: 4px !important; padding: 4px 6px !important; }
+      .big-badge { margin-bottom: 3px !important; }
+      .big-badge span:first-child { font-size: 9px !important; text-transform: uppercase; color: #1e293b !important; }
+      .big-value { font-size: 17px !important; color: #0f172a !important; background: #ffffff !important; border: 2px solid #0f172a !important; border-radius: 4px !important; padding: 0 6px !important; line-height: 1.2; }
+
+      .saves-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 5px !important; margin-top: 5px !important; break-inside: avoid; }
+      .save-card { background: #f8fafc !important; border: 1px solid #64748b !important; border-radius: 4px !important; padding: 3px 5px !important; gap: 2px !important; break-inside: avoid; }
+      .save-head { font-size: 8.5px !important; color: #0f172a !important; }
+
+      .dyn-list { gap: 4px !important; }
+      .dyn-row { background: #ffffff !important; border: 1px solid #cbd5e1 !important; border-left: 3px solid #334155 !important; border-radius: 2px !important; padding: 3px 6px !important; gap: 2px !important; break-inside: avoid; }
+      .dyn-grid-lore { grid-template-columns: 1.8fr auto 0.45fr auto !important; gap: 5px !important; }
+      .dyn-grid-attack { grid-template-columns: 2fr 0.65fr 1.15fr 1fr !important; gap: 5px !important; }
+      .dyn-grid-feat { grid-template-columns: 1.8fr 0.8fr !important; gap: 5px !important; }
+      .dyn-grid-item { grid-template-columns: 2.3fr 0.5fr 0.6fr 1.4fr !important; gap: 5px !important; }
+      .dyn-grid-spell { grid-template-columns: 0.45fr 1.9fr 0.75fr 1.8fr !important; gap: 5px !important; }
+
+      .print-mirror { font-size: 9px !important; line-height: 1.3 !important; color: #1e293b !important; padding-top: 2px !important; }
+      .print-mirror.empty-note { min-height: 20px; border-bottom: 1px dotted #cbd5e1; }
+      .bulk-bar { background: #f1f5f9 !important; border: 1px solid #94a3b8 !important; padding: 4px 8px !important; margin-bottom: 5px !important; font-size: 9px !important; color: #0f172a !important; break-inside: avoid; }
+      .slots-grid { grid-template-columns: repeat(10, 1fr) !important; gap: 4px !important; break-inside: avoid; }
+      .slot-box { background: #f8fafc !important; border: 1px solid #94a3b8 !important; padding: 2px !important; font-size: 8px !important; }
+      .slot-box input { font-size: 9px !important; border-bottom: none !important; }
+      .two-col-bottom { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Панель управления -->
+  <header class="toolbar">
+    <div class="toolbar-title">STARFINDER <span>2E</span> // ЛИСТ ПЕРСОНАЖА</div>
+    <div class="toolbar-actions">
+      <button onclick="openGallery()">👥 Персонажи <span class="badge-count" id="rosterCount">0</span></button>
+      <button onclick="openCurrentDossier()">🎭 Досье</button>
+      <label class="toggle-pill" title="Уберите галочку для немагических классов">
+        <input type="checkbox" id="togglePrintSpells" checked onchange="updatePrintOptions()">
+        Магия в A4
+      </label>
+      <button id="btnPreview" onclick="togglePrintPreview()">👁️ Вид A4</button>
+      <button class="primary" onclick="printSheet()">🖨️ Печать листа</button>
+      <button onclick="exportJSON()">💾 JSON</button>
+      <label class="btn-label">
+        📂 Импорт
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+      </label>
+      <button class="danger" onclick="resetSheet()">🗑️ Сброс</button>
+    </div>
+  </header>
+
+  <main class="sheet">
+    <!-- ================= СТРАНИЦА 1: ОСНОВНОЕ, НАВЫКИ, БОЙ ================= -->
+    <div class="page-block">
+      <div class="print-banner">
+        <div class="print-banner-brand">STARFINDER <span>2E</span></div>
+        <div class="print-banner-sub">Лист персонажа • Лист 1 / Основное и бой</div>
+      </div>
+
+      <section class="card">
+        <div class="header-grid">
+          <div class="portrait-box" id="portraitBox" onclick="handlePortraitClick()">
+            <span id="portraitPlaceholder">
+              <span class="screen-only">📷 Загрузить портрет<br><small style="opacity:0.75">Рекомендуется вертикальный арт (3:4)</small></span>
+              <span class="print-only">Портрет</span>
+            </span>
+            <img id="portraitImg" alt="Портрет персонажа" style="display:none">
+            <div class="portrait-controls" onclick="event.stopPropagation()">
+              <button type="button" onclick="document.getElementById('portraitInput').click()" title="Загрузить другое фото">📷 Фото</button>
+              <button type="button" id="btnPosCycle" onclick="cyclePortraitPos()" title="Сдвинуть кадрирование (Верх / Центр / Низ)" style="display:none">↕ Верх</button>
+              <button type="button" id="btnZoomPortrait" onclick="openCurrentDossier()" title="Открыть досье и визитку" style="display:none">🔍</button>
+              <button type="button" id="btnClearPortrait" class="danger" onclick="clearPortrait()" title="Удалить портрет" style="display:none">✕</button>
+            </div>
+            <input type="file" id="portraitInput" accept="image/*" style="display:none" onchange="loadPortrait(event)">
+          </div>
+
+          <div class="meta-grid">
+            <label class="field span-2">Имя персонажа
+              <input type="text" data-field="charName" placeholder="Например: Векс Соларис">
+            </label>
+            <label class="field span-2">Класс и подкласс
+              <input type="text" data-field="charClass" placeholder="Оперативник / Солдат / Мистик...">
+            </label>
+
+            <label class="field span-2">Наследие (Ancestry)
+              <input type="text" data-field="ancestry" placeholder="Андроид, Веск, Лашунта...">
+            </label>
+            <label class="field span-2">Предыстория (Background)
+              <input type="text" data-field="background" placeholder="Космический скиталец...">
+            </label>
+
+            <label class="field">Уровень
+              <input type="number" id="level" data-field="level" value="1" min="1" max="20">
+            </label>
+            <label class="field">Опыт (XP)
+              <input type="number" data-field="xp" value="0" min="0" step="10">
+            </label>
+            <label class="field">Размер
+              <select data-field="size">
+                <option value="Крошечный">Крошечный</option>
+                <option value="Маленький">Маленький</option>
+                <option value="Средний" selected>Средний</option>
+                <option value="Большой">Большой</option>
+              </select>
+            </label>
+            <label class="field">Очки героя
+              <div class="hero-points">
+                <input type="checkbox" data-field="hp1" checked>
+                <input type="checkbox" data-field="hp2">
+                <input type="checkbox" data-field="hp3">
+              </div>
+            </label>
+
+            <label class="field">Игрок
+              <input type="text" data-field="playerName" placeholder="Имя игрока">
+            </label>
+            <label class="field">Родной мир / Божество
+              <input type="text" data-field="deity" placeholder="Абсалом / Триединый">
+            </label>
+            <label class="field span-2">Признаки и языки
+              <input type="text" data-field="traits" placeholder="Гуманоид, Общий...">
+            </label>
+
+            <label class="field span-4">Внешность / Девиз / Роль в отряде (отображается в галерее и визитке)
+              <input type="text" data-field="tagline" placeholder="Короткое описание для других игроков: позывной, отличительные черты, цитата...">
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Модификаторы характеристик</h2>
+          <span class="card-hint">В SF2e вводятся сразу модификаторы (+0, +1, +2, +3, +4)</span>
+        </div>
+        <div class="attrs-grid">
+          <div class="attr-box">
+            <span class="abbr">СИЛ • STR</span>
+            <input type="number" id="attr_str" data-field="attr_str" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_str">+0</span>
+            <span class="fullname">Сила</span>
+          </div>
+          <div class="attr-box">
+            <span class="abbr">ЛОВ • DEX</span>
+            <input type="number" id="attr_dex" data-field="attr_dex" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_dex">+0</span>
+            <span class="fullname">Ловкость</span>
+          </div>
+          <div class="attr-box">
+            <span class="abbr">ТЕЛ • CON</span>
+            <input type="number" id="attr_con" data-field="attr_con" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_con">+0</span>
+            <span class="fullname">Телосложение</span>
+          </div>
+          <div class="attr-box">
+            <span class="abbr">ИНТ • INT</span>
+            <input type="number" id="attr_int" data-field="attr_int" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_int">+0</span>
+            <span class="fullname">Интеллект</span>
+          </div>
+          <div class="attr-box">
+            <span class="abbr">МУД • WIS</span>
+            <input type="number" id="attr_wis" data-field="attr_wis" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_wis">+0</span>
+            <span class="fullname">Мудрость</span>
+          </div>
+          <div class="attr-box">
+            <span class="abbr">ХАР • CHA</span>
+            <input type="number" id="attr_cha" data-field="attr_cha" value="0" min="-5" max="10">
+            <span class="attr-print-val" id="print_attr_cha">+0</span>
+            <span class="fullname">Харизма</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="main-grid">
+        <div class="col-stack">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Навыки (Skills)</h2>
+              <span class="card-hint">* — штраф доспеха</span>
+            </div>
+            <table class="skills-table">
+              <thead>
+                <tr>
+                  <th>Навык</th>
+                  <th style="text-align:center">Хар.</th>
+                  <th style="text-align:center">Влад.</th>
+                  <th style="width:42px; text-align:center">Пр.</th>
+                  <th style="width:44px; text-align:right">Итог</th>
+                </tr>
+              </thead>
+              <tbody id="skillsBody"></tbody>
+            </table>
+
+            <div class="card-header" style="margin-top:8px">
+              <h3 class="card-title">Знания (Lore — ИНТ)</h3>
+              <button class="small no-print no-print-in-view" onclick="addLoreRow()">+ Знание</button>
+            </div>
+            <div id="loreList" class="dyn-list"></div>
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Защита, Здоровье и Спасброски</h2>
+            </div>
+
+            <div class="combat-top">
+              <div class="stat-big">
+                <div class="big-badge">
+                  <span style="font-weight:700; font-size:13px">Класс брони (КБ / AC)</span>
+                  <span class="big-value" id="acTotal">10</span>
+                </div>
+                <div class="mini-row">
+                  <label class="field">Влад.
+                    <select id="acProf" data-field="acProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_acProf">И</span>
+                  </label>
+                  <label class="field">Доспех
+                    <input type="number" id="acItem" data-field="acItem" value="0">
+                  </label>
+                  <label class="field">Лимит ЛОВ
+                    <input type="number" id="acDexCap" data-field="acDexCap" placeholder="—">
+                  </label>
+                  <label class="field">Штраф (-)
+                    <input type="number" id="armorPenalty" data-field="armorPenalty" value="0" min="0" max="10">
+                  </label>
+                </div>
+                <div class="mini-row-2" style="margin-top:5px">
+                  <label class="field">Щит (бонус / прочн. / ПЗ)
+                    <input type="text" data-field="shieldInfo" placeholder="+2 КБ / Пр 5 / 20 ПЗ">
+                  </label>
+                  <label class="field">Защита среды / Сопр.
+                    <input type="text" data-field="resistances" placeholder="Вакуум 24ч, Огонь 5">
+                  </label>
+                </div>
+              </div>
+
+              <div class="stat-big">
+                <div class="big-badge">
+                  <span style="font-weight:700; font-size:13px">Пункты здоровья (ПЗ / HP)</span>
+                  <span class="card-hint">Скорость и состояние</span>
+                </div>
+                <div class="mini-row-3">
+                  <label class="field">Макс. ПЗ
+                    <input type="number" data-field="hpMax" value="10">
+                  </label>
+                  <label class="field">Текущие ПЗ
+                    <input type="number" data-field="hpCur" value="10">
+                  </label>
+                  <label class="field">Временные
+                    <input type="number" data-field="hpTemp" value="0">
+                  </label>
+                </div>
+                <div class="mini-row-3" style="margin-top:5px">
+                  <label class="field">Умирание (0–4)
+                    <input type="number" data-field="dying" value="0" min="0" max="4">
+                  </label>
+                  <label class="field">Ранение
+                    <input type="number" data-field="wounded" value="0" min="0" max="4">
+                  </label>
+                  <label class="field">Скорость
+                    <input type="text" data-field="speed" value="25 фт.">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="saves-grid">
+              <div class="save-card">
+                <div class="save-head">
+                  <span>Стойкость (ТЕЛ)</span>
+                  <span class="calc-pill" id="saveFortTotal">+0</span>
+                </div>
+                <div class="mini-row-2" style="align-items:center">
+                  <div>
+                    <select id="saveFortProf" data-field="saveFortProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_saveFortProf">И</span>
+                  </div>
+                  <input type="number" id="saveFortItem" data-field="saveFortItem" value="0" title="Бонус предмета/прочее">
+                </div>
+              </div>
+
+              <div class="save-card">
+                <div class="save-head">
+                  <span>Реакция (ЛОВ)</span>
+                  <span class="calc-pill" id="saveRefTotal">+0</span>
+                </div>
+                <div class="mini-row-2" style="align-items:center">
+                  <div>
+                    <select id="saveRefProf" data-field="saveRefProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_saveRefProf">И</span>
+                  </div>
+                  <input type="number" id="saveRefItem" data-field="saveRefItem" value="0" title="Бонус предмета/прочее">
+                </div>
+              </div>
+
+              <div class="save-card">
+                <div class="save-head">
+                  <span>Воля (МУД)</span>
+                  <span class="calc-pill" id="saveWillTotal">+0</span>
+                </div>
+                <div class="mini-row-2" style="align-items:center">
+                  <div>
+                    <select id="saveWillProf" data-field="saveWillProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_saveWillProf">И</span>
+                  </div>
+                  <input type="number" id="saveWillItem" data-field="saveWillItem" value="0" title="Бонус предмета/прочее">
+                </div>
+              </div>
+            </div>
+
+            <div class="mini-row-2" style="margin-top:7px">
+              <div class="save-card">
+                <div class="save-head">
+                  <span>Внимательность (МУД)</span>
+                  <span class="calc-pill" id="percTotal">+0</span>
+                </div>
+                <div class="mini-row-3" style="align-items:center">
+                  <div>
+                    <select id="percProf" data-field="percProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_percProf">И</span>
+                  </div>
+                  <input type="number" id="percItem" data-field="percItem" value="0" title="Бонус предмета">
+                  <input type="text" data-field="senses" placeholder="Сумеречное зр.">
+                </div>
+              </div>
+
+              <div class="save-card">
+                <div class="save-head">
+                  <span>КС класса (Class DC)</span>
+                  <span class="calc-pill" id="classDcTotal">10</span>
+                </div>
+                <div class="mini-row-3" style="align-items:center">
+                  <select id="classDcAttr" data-field="classDcAttr">
+                    <option value="str">СИЛ</option>
+                    <option value="dex" selected>ЛОВ</option>
+                    <option value="con">ТЕЛ</option>
+                    <option value="int">ИНТ</option>
+                    <option value="wis">МУД</option>
+                    <option value="cha">ХАР</option>
+                  </select>
+                  <div>
+                    <select id="classDcProf" data-field="classDcProf" class="screen-only"></select>
+                    <span class="prof-badge-print" id="print_classDcProf">И</span>
+                  </div>
+                  <input type="number" id="classDcItem" data-field="classDcItem" value="0" title="Бонус предмета">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Оружие и атаки (Strikes)</h2>
+              <button class="small no-print no-print-in-view" onclick="addAttackRow()">+ Добавить оружие</button>
+            </div>
+            <div id="attacksList" class="dyn-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= СТРАНИЦА 2: ЧЕРТЫ, ИНВЕНТАРЬ, МАГИЯ, БИО ================= -->
+    <div class="page-block page-break-before">
+      <div class="print-banner">
+        <div class="print-banner-brand">STARFINDER <span>2E</span></div>
+        <div class="print-banner-sub" id="page2BannerSub">Лист персонажа • Лист 2 / Способности, снаряжение и заметки</div>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Черты, умения класса и аугментации</h2>
+          <button class="small no-print no-print-in-view" onclick="addFeatRow()">+ Добавить черту</button>
+        </div>
+        <div id="featsList" class="dyn-list"></div>
+      </section>
+
+      <div class="two-col-bottom">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Снаряжение и кредиты</h2>
+            <button class="small no-print no-print-in-view" onclick="addItemRow()">+ Предмет</button>
+          </div>
+
+          <div class="bulk-bar">
+            <div>
+              <strong>Вес (Bulk):</strong> <span id="bulkCurrent">0</span>
+              <span id="bulkStatus" class="bulk-status"></span>
+            </div>
+            <div>
+              Перегруз: <strong id="bulkEnc">5</strong> • Макс: <strong id="bulkMax">10</strong>
+            </div>
+          </div>
+
+          <div class="mini-row-2" style="margin-bottom:8px">
+            <label class="field">Кредиты (Credits)
+              <input type="number" data-field="credits" value="150">
+            </label>
+            <label class="field">UPB / Валюта
+              <input type="number" data-field="upb" value="0">
+            </label>
+          </div>
+
+          <div id="inventoryList" class="dyn-list"></div>
+        </section>
+
+        <section class="card" id="spellsCard">
+          <div class="card-header">
+            <h2 class="card-title">Заклинания и Фокус-очки</h2>
+            <button class="small no-print no-print-in-view" onclick="addSpellRow()">+ Заклинание</button>
+          </div>
+
+          <div class="mini-row" style="margin-bottom:6px; align-items:end">
+            <label class="field">Традиция
+              <input type="text" data-field="spellTradition" placeholder="Мистическая / Оккультная">
+            </label>
+            <label class="field">Ключ. хар.
+              <select id="spellAttr" data-field="spellAttr">
+                <option value="int">ИНТ</option>
+                <option value="wis" selected>МУД</option>
+                <option value="cha">ХАР</option>
+              </select>
+            </label>
+            <label class="field">Владение
+              <select id="spellProf" data-field="spellProf" class="screen-only"></select>
+              <span class="prof-badge-print" id="print_spellProf">Н</span>
+            </label>
+            <label class="field">Фокус-очки
+              <input type="text" data-field="focusPoints" placeholder="0 / 1">
+            </label>
+          </div>
+
+          <div class="bulk-bar">
+            <div>Атака заклинанием: <span class="calc-pill" id="spellAtkTotal">+0</span></div>
+            <div>КС заклинаний: <span class="calc-pill" id="spellDcTotal">10</span></div>
+          </div>
+
+          <div style="font-size:9px; color:var(--muted); text-transform:uppercase; margin-bottom:3px; font-weight:700">Ячейки по кругам (1–10)</div>
+          <div class="slots-grid" id="spellSlotsGrid"></div>
+
+          <div id="spellsList" class="dyn-list"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Биография, заметки кампании и экипаж</h2>
+        </div>
+        <textarea id="notesInput" data-field="notes" rows="4" placeholder="Предыстория, контакты, роль на звездолёте, квесты..."></textarea>
+        <div class="print-mirror" id="notesMirror"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Контейнер для печати визитки / полного досье (виден только при печати досье) -->
+  <div id="printableDossier"></div>
+
+  <!-- Модальное окно: Галерея персонажей -->
+  <div class="modal-backdrop" id="galleryModal" onclick="if(event.target===this) closeModal('galleryModal')">
+    <div class="modal-window">
+      <div class="modal-head">
+        <h2>👥 Галерея персонажей</h2>
+        <div class="modal-head-controls">
+          <button class="primary" onclick="saveCurrentToRoster()">⭐ Сохранить текущего</button>
+          <button onclick="printPartyCards()" title="Распечатать компактные визитки всех персонажей из галереи (по 2 на лист A4)">🖨️ Визитки отряда</button>
+          <button onclick="createBlankCharacter()">+ Новый</button>
+          <label class="btn-label">
+            📂 Добавить JSON
+            <input type="file" id="batchImportFiles" accept=".json" multiple style="display:none" onchange="importBatchToRoster(event)">
+          </label>
+          <button onclick="closeModal('galleryModal')">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="galleryBody"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Досье персонажа -->
+  <div class="modal-backdrop" id="dossierModal" onclick="if(event.target===this) closeModal('dossierModal')">
+    <div class="modal-window" style="max-width: 980px;">
+      <div class="modal-head">
+        <h2>🎭 Досье персонажа</h2>
+        <div class="modal-head-controls">
+          <select id="dossierPrintFormat" title="Формат печати досье">
+            <option value="card">Визитка (компактная)</option>
+            <option value="a4">Полное досье (A4)</option>
+          </select>
+          <button class="primary" onclick="printActiveDossier()">🖨️ Печать визитки</button>
+          <button id="dossierLoadBtn" style="display:none">📄 Открыть лист</button>
+          <button onclick="closeModal('dossierModal')">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="dossierBody"></div>
+    </div>
+  </div>
+
+  <!-- Полноэкранный Lightbox для арта -->
+  <div class="lightbox-backdrop" id="lightboxModal" onclick="closeModal('lightboxModal')">
+    <img id="lightboxImg" src="" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <div class="status-toast" id="toast">Сохранено</div>
+
+  <script>
+    const STORAGE_KEY = 'sf2e_character_sheet_v1';
+    const ROSTER_KEY = 'sf2e_roster_v1';
+
+    const PROF_OPTIONS = [
+      { value: 0, label: 'Н (0)', short: 'Н' },
+      { value: 1, label: 'И (+2)', short: 'И' },
+      { value: 2, label: 'Э (+4)', short: 'Э' },
+      { value: 3, label: 'М (+6)', short: 'М' },
+      { value: 4, label: 'Л (+8)', short: 'Л' }
+    ];
+
+    const SKILLS = [
+      { id: 'acrobatics', name: 'Акробатика', attr: 'dex', acp: true },
+      { id: 'arcana', name: 'Аркана', attr: 'int', acp: false },
+      { id: 'athletics', name: 'Атлетика', attr: 'str', acp: true },
+      { id: 'thievery', name: 'Воровство', attr: 'dex', acp: true },
+      { id: 'survival', name: 'Выживание', attr: 'wis', acp: false },
+      { id: 'performance', name: 'Выступление', attr: 'cha', acp: false },
+      { id: 'diplomacy', name: 'Дипломатия', attr: 'cha', acp: false },
+      { id: 'intimidation', name: 'Запугивание', attr: 'cha', acp: false },
+      { id: 'computers', name: 'Компьютеры', attr: 'int', acp: false },
+      { id: 'medicine', name: 'Медицина', attr: 'wis', acp: false },
+      { id: 'deception', name: 'Обман', attr: 'cha', acp: false },
+      { id: 'society', name: 'Общество', attr: 'int', acp: false },
+      { id: 'occultism', name: 'Оккультизм', attr: 'int', acp: false },
+      { id: 'piloting', name: 'Пилотирование', attr: 'dex', acp: true },
+      { id: 'nature', name: 'Природа', attr: 'wis', acp: false },
+      { id: 'religion', name: 'Религия', attr: 'wis', acp: false },
+      { id: 'crafting', name: 'Ремесло', attr: 'int', acp: false },
+      { id: 'stealth', name: 'Скрытность', attr: 'dex', acp: true }
+    ];
+
+    const ATTR_LABELS = { str: 'СИЛ', dex: 'ЛОВ', con: 'ТЕЛ', int: 'ИНТ', wis: 'МУД', cha: 'ХАР' };
+    const POS_MODES = [
+      { css: 'center top', label: '↕ Верх' },
+      { css: 'center center', label: '↕ Центр' },
+      { css: 'center bottom', label: '↕ Низ' }
+    ];
+
+    let portraitDataUrl = '';
+    let portraitPosIndex = 0;
+    let currentRosterId = null;
+    let localRoster = [];
+    let repoRoster = [];
+    let activeDossierData = null;
+    let saveTimer = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fillProfSelect(selectEl, selectedVal = 0) {
+      selectEl.innerHTML = PROF_OPTIONS.map(o =>
+        `<option value="${o.value}" ${Number(selectedVal) === o.value ? 'selected' : ''}>${o.label}</option>`
+      ).join('');
+    }
+
+    function updateProfBadge(badgeEl, rankVal) {
+      if (!badgeEl) return;
+      const r = Number(rankVal) || 0;
+      const opt = PROF_OPTIONS[r] || PROF_OPTIONS[0];
+      badgeEl.textContent = opt.short;
+      badgeEl.className = `prof-badge-print rank-${r}`;
+    }
+
+    function fmtMod(n) { return n >= 0 ? `+${n}` : `${n}`; }
+    function profBonus(rank, level) {
+      const r = Number(rank) || 0;
+      return r === 0 ? 0 : (Number(level) || 1) + r * 2;
+    }
+    function getAttr(key) { return Number(document.getElementById(`attr_${key}`)?.value) || 0; }
+
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = (el.scrollHeight + 2) + 'px';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function initStaticUI() {
+      ['acProf', 'saveFortProf', 'saveRefProf', 'saveWillProf', 'percProf', 'classDcProf', 'spellProf'].forEach(id => {
+        fillProfSelect(document.getElementById(id), id === 'spellProf' ? 0 : 1);
+      });
+
+      const tbody = document.getElementById('skillsBody');
+      tbody.innerHTML = '';
+      SKILLS.forEach(sk => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="skill-name">${sk.name}${sk.acp ? '<span class="acp-tag" title="Штраф доспеха">*</span>' : ''}</td>
+          <td class="skill-attr">${ATTR_LABELS[sk.attr]}</td>
+          <td style="text-align:center">
+            <select id="sk_${sk.id}_prof" data-field="sk_${sk.id}_prof" class="screen-only"></select>
+            <span class="prof-badge-print" id="print_sk_${sk.id}_prof">Н</span>
+          </td>
+          <td><input type="number" id="sk_${sk.id}_item" data-field="sk_${sk.id}_item" value="0" style="text-align:center"></td>
+          <td style="text-align:right"><span class="calc-pill" id="sk_${sk.id}_total">+0</span></td>
+        `;
+        tbody.appendChild(tr);
+        fillProfSelect(tr.querySelector('select'), 0);
+      });
+
+      const slotsGrid = document.getElementById('spellSlotsGrid');
+      slotsGrid.innerHTML = '';
+      for (let i = 1; i <= 10; i++) {
+        const div = document.createElement('div');
+        div.className = 'slot-box';
+        div.innerHTML = `<div>${i} кр.</div><input type="text" data-field="slot_${i}" placeholder="0/0">`;
+        slotsGrid.appendChild(div);
+      }
+    }
+
+    /* Динамические строки */
+    function addLoreRow(data = {}) {
+      const container = document.getElementById('loreList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <div class="dyn-grid-lore">
+          <input type="text" class="lore-name" placeholder="Напр: Знания (Звездолёты)">
+          <div style="text-align:center">
+            <select class="lore-prof screen-only"></select>
+            <span class="prof-badge-print lore-prof-badge">И</span>
+          </div>
+          <input type="number" class="lore-item" value="0" title="Предмет/бонус" style="text-align:center">
+          <span class="calc-pill lore-total">+0</span>
+          <button class="small danger no-print no-print-in-view" onclick="this.closest('.dyn-row').remove(); recalculate(); scheduleSave();">✕</button>
+        </div>
+      `;
+      fillProfSelect(row.querySelector('.lore-prof'), data.prof ?? 1);
+      row.querySelector('.lore-name').value = data.name || '';
+      row.querySelector('.lore-item').value = data.item ?? 0;
+      container.appendChild(row);
+      recalculate();
+    }
+
+    function addAttackRow(data = {}) {
+      const container = document.getElementById('attacksList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <div class="dyn-grid-attack">
+          <label class="field">Оружие
+            <input type="text" class="atk-name" placeholder="Лазерная винтовка / Плазменный клинок">
+          </label>
+          <label class="field">Атака
+            <input type="text" class="atk-bonus" placeholder="+7">
+          </label>
+          <label class="field">Урон
+            <input type="text" class="atk-dmg" placeholder="1d8 огонь">
+          </label>
+          <label class="field">Заряд / Дальн.
+            <input type="text" class="atk-ammo" placeholder="10/10 • 60 фт">
+          </label>
+          <button class="small danger no-print no-print-in-view" onclick="this.closest('.dyn-row').remove(); scheduleSave();">✕</button>
+        </div>
+        <input type="text" class="atk-traits" placeholder="Признаки и заметки: Автоматическое, Технологическое, Бесшумное...">
+      `;
+      row.querySelector('.atk-name').value = data.name || '';
+      row.querySelector('.atk-bonus').value = data.bonus || '';
+      row.querySelector('.atk-dmg').value = data.dmg || '';
+      row.querySelector('.atk-ammo').value = data.ammo || '';
+      row.querySelector('.atk-traits').value = data.traits || '';
+      container.appendChild(row);
+    }
+
+    function addFeatRow(data = {}) {
+      const container = document.getElementById('featsList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <div class="dyn-grid-feat">
+          <input type="text" class="feat-name" placeholder="Название черты / способности">
+          <select class="feat-type">
+            <option value="Класс">Класс</option>
+            <option value="Наследие">Наследие</option>
+            <option value="Навык">Навык</option>
+            <option value="Общая">Общая</option>
+            <option value="Аугментация">Аугментация</option>
+          </select>
+          <button class="small danger no-print no-print-in-view" onclick="this.closest('.dyn-row').remove(); scheduleSave();">✕</button>
+        </div>
+        <textarea class="feat-desc" rows="2" placeholder="Эффект, действия [1] [2] [R], условия..."></textarea>
+        <div class="print-mirror feat-mirror"></div>
+      `;
+      row.querySelector('.feat-name').value = data.name || '';
+      row.querySelector('.feat-type').value = data.type || 'Класс';
+      const ta = row.querySelector('.feat-desc');
+      ta.value = data.desc || '';
+      container.appendChild(row);
+      autoResizeTextarea(ta);
+      syncPrintMirrors();
+    }
+
+    function addItemRow(data = {}) {
+      const container = document.getElementById('inventoryList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <div class="dyn-grid-item">
+          <input type="text" class="item-name" placeholder="Название предмета">
+          <input type="number" class="item-qty" value="1" min="0" title="Количество" style="text-align:center">
+          <input type="text" class="item-bulk" placeholder="Вес (L/1)" title="Вес одного предмета (L, Л или число)" style="text-align:center">
+          <input type="text" class="item-note" placeholder="Заметка / Инвестирован">
+          <button class="small danger no-print no-print-in-view" onclick="this.closest('.dyn-row').remove(); recalculate(); scheduleSave();">✕</button>
+        </div>
+      `;
+      row.querySelector('.item-name').value = data.name || '';
+      row.querySelector('.item-qty').value = data.qty ?? 1;
+      row.querySelector('.item-bulk').value = data.bulk || '';
+      row.querySelector('.item-note').value = data.note || '';
+      container.appendChild(row);
+      recalculate();
+    }
+
+    function addSpellRow(data = {}) {
+      const container = document.getElementById('spellsList');
+      const row = document.createElement('div');
+      row.className = 'dyn-row';
+      row.innerHTML = `
+        <div class="dyn-grid-spell">
+          <input type="text" class="sp-rank" placeholder="0 / Ф" title="Круг" style="text-align:center">
+          <input type="text" class="sp-name" placeholder="Название заклинания">
+          <input type="text" class="sp-act" placeholder="[2] действ.">
+          <input type="text" class="sp-desc" placeholder="Краткий эффект / дальность">
+          <button class="small danger no-print no-print-in-view" onclick="this.closest('.dyn-row').remove(); scheduleSave();">✕</button>
+        </div>
+      `;
+      row.querySelector('.sp-rank').value = data.rank || '';
+      row.querySelector('.sp-name').value = data.name || '';
+      row.querySelector('.sp-act').value = data.act || '';
+      row.querySelector('.sp-desc').value = data.desc || '';
+      container.appendChild(row);
+    }
+
+    function syncPrintMirrors() {
+      const cName = document.querySelector('[data-field="charName"]')?.value?.trim();
+      const sub = document.getElementById('page2BannerSub');
+      if (sub) {
+        sub.textContent = cName
+          ? `${cName} • Лист 2 / Способности, снаряжение и заметки`
+          : 'Лист персонажа • Лист 2 / Способности, снаряжение и заметки';
+      }
+
+      document.querySelectorAll('#featsList .dyn-row').forEach(row => {
+        const val = row.querySelector('.feat-desc').value.trim();
+        const m = row.querySelector('.feat-mirror');
+        m.textContent = val;
+        m.classList.toggle('empty-note', !val);
+      });
+
+      const notesVal = document.getElementById('notesInput').value.trim();
+      const notesMirror = document.getElementById('notesMirror');
+      notesMirror.textContent = notesVal;
+      notesMirror.classList.toggle('empty-note', !notesVal);
+    }
+
+    function recalculate() {
+      const level = Number(document.getElementById('level').value) || 1;
+      const attrs = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+      const vals = {};
+      attrs.forEach(a => {
+        vals[a] = getAttr(a);
+        const pEl = document.getElementById(`print_attr_${a}`);
+        if (pEl) pEl.textContent = fmtMod(vals[a]);
+      });
+
+      const acp = Math.abs(Number(document.getElementById('armorPenalty').value) || 0);
+
+      ['acProf', 'saveFortProf', 'saveRefProf', 'saveWillProf', 'percProf', 'classDcProf', 'spellProf'].forEach(id => {
+        updateProfBadge(document.getElementById(`print_${id}`), document.getElementById(id).value);
+      });
+
+      const acCapRaw = document.getElementById('acDexCap').value;
+      const effectiveDex = acCapRaw === '' ? vals.dex : Math.min(vals.dex, Number(acCapRaw));
+      const acTotal = 10 + effectiveDex + profBonus(document.getElementById('acProf').value, level) + (Number(document.getElementById('acItem').value) || 0);
+      document.getElementById('acTotal').textContent = acTotal;
+
+      const fort = vals.con + profBonus(document.getElementById('saveFortProf').value, level) + (Number(document.getElementById('saveFortItem').value) || 0);
+      const ref = vals.dex + profBonus(document.getElementById('saveRefProf').value, level) + (Number(document.getElementById('saveRefItem').value) || 0);
+      const will = vals.wis + profBonus(document.getElementById('saveWillProf').value, level) + (Number(document.getElementById('saveWillItem').value) || 0);
+      document.getElementById('saveFortTotal').textContent = fmtMod(fort);
+      document.getElementById('saveRefTotal').textContent = fmtMod(ref);
+      document.getElementById('saveWillTotal').textContent = fmtMod(will);
+
+      const perc = vals.wis + profBonus(document.getElementById('percProf').value, level) + (Number(document.getElementById('percItem').value) || 0);
+      document.getElementById('percTotal').textContent = fmtMod(perc);
+
+      const classAttr = vals[document.getElementById('classDcAttr').value] || 0;
+      const classDc = 10 + classAttr + profBonus(document.getElementById('classDcProf').value, level) + (Number(document.getElementById('classDcItem').value) || 0);
+      document.getElementById('classDcTotal').textContent = classDc;
+
+      const spAttr = vals[document.getElementById('spellAttr').value] || 0;
+      const spProf = profBonus(document.getElementById('spellProf').value, level);
+      document.getElementById('spellAtkTotal').textContent = fmtMod(spAttr + spProf);
+      document.getElementById('spellDcTotal').textContent = 10 + spAttr + spProf;
+
+      SKILLS.forEach(sk => {
+        const rank = document.getElementById(`sk_${sk.id}_prof`).value;
+        updateProfBadge(document.getElementById(`print_sk_${sk.id}_prof`), rank);
+        const prof = profBonus(rank, level);
+        const item = Number(document.getElementById(`sk_${sk.id}_item`).value) || 0;
+        const penalty = sk.acp ? acp : 0;
+        const total = vals[sk.attr] + prof + item - penalty;
+        document.getElementById(`sk_${sk.id}_total`).textContent = fmtMod(total);
+      });
+
+      document.querySelectorAll('#loreList .dyn-row').forEach(row => {
+        const rank = row.querySelector('.lore-prof').value;
+        updateProfBadge(row.querySelector('.lore-prof-badge'), rank);
+        const prof = profBonus(rank, level);
+        const item = Number(row.querySelector('.lore-item').value) || 0;
+        row.querySelector('.lore-total').textContent = fmtMod(vals.int + prof + item);
+      });
+
+      let totalBulkTenths = 0;
+      document.querySelectorAll('#inventoryList .dyn-row').forEach(row => {
+        const qty = Math.max(0, Number(row.querySelector('.item-qty').value) || 0);
+        const raw = row.querySelector('.item-bulk').value.trim().toUpperCase();
+        let singleTenths = 0;
+        if (raw === 'L' || raw === 'Л') singleTenths = 1;
+        else {
+          const num = parseFloat(raw.replace(',', '.'));
+          if (!isNaN(num) && num > 0) singleTenths = Math.round(num * 10);
+        }
+        totalBulkTenths += singleTenths * qty;
+      });
+
+      const fullBulk = Math.floor(totalBulkTenths / 10);
+      const lightBulk = totalBulkTenths % 10;
+      const encLimit = Math.max(0, 5 + vals.str);
+      const maxLimit = Math.max(0, 10 + vals.str);
+
+      document.getElementById('bulkCurrent').textContent = lightBulk > 0 ? `${fullBulk} (+${lightBulk}L)` : `${fullBulk}`;
+      document.getElementById('bulkEnc').textContent = encLimit;
+      document.getElementById('bulkMax').textContent = maxLimit;
+
+      const statusEl = document.getElementById('bulkStatus');
+      statusEl.className = 'bulk-status';
+      if (fullBulk > maxLimit) {
+        statusEl.textContent = ' • НЕЛЬЗЯ НЕСТИ!';
+        statusEl.classList.add('over');
+      } else if (fullBulk > encLimit) {
+        statusEl.textContent = ' • ПЕРЕГРУЗ (-10 фт)';
+        statusEl.classList.add('encumbered');
+      } else {
+        statusEl.textContent = '';
+      }
+
+      syncPrintMirrors();
+    }
+
+    /* ================================================================
+       ПОРТРЕТ: СЖАТИЕ, ПОЗИЦИЯ, ПРОСМОТР
+       ================================================================ */
+    function handlePortraitClick() {
+      if (portraitDataUrl) {
+        openLightbox(portraitDataUrl, buildSubtitle(collectData()));
+      } else {
+        document.getElementById('portraitInput').click();
+      }
+    }
+
+    function compressImage(file, maxDim = 1000) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            let out = canvas.toDataURL('image/webp', 0.86);
+            if (!out.startsWith('data:image/webp')) {
+              out = canvas.toDataURL('image/jpeg', 0.85);
+            }
+            resolve(out);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadPortrait(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        portraitDataUrl = await compressImage(file, 1000);
+        renderPortrait();
+        scheduleSave();
+        showToast('Портрет загружен');
+      } catch {
+        alert('Не удалось загрузить изображение.');
+      }
+      e.target.value = '';
+    }
+
+    function cyclePortraitPos() {
+      portraitPosIndex = (portraitPosIndex + 1) % POS_MODES.length;
+      renderPortrait();
+      scheduleSave();
+    }
+
+    function clearPortrait() {
+      portraitDataUrl = '';
+      renderPortrait();
+      scheduleSave();
+    }
+
+    function renderPortrait() {
+      const box = document.getElementById('portraitBox');
+      const img = document.getElementById('portraitImg');
+      const ph = document.getElementById('portraitPlaceholder');
+      const btnPos = document.getElementById('btnPosCycle');
+      const btnZoom = document.getElementById('btnZoomPortrait');
+      const btnClr = document.getElementById('btnClearPortrait');
+      const posObj = POS_MODES[portraitPosIndex] || POS_MODES[0];
+
+      if (portraitDataUrl) {
+        img.src = portraitDataUrl;
+        img.style.objectPosition = posObj.css;
+        img.style.display = 'block';
+        ph.style.display = 'none';
+        box.classList.add('has-img');
+        btnPos.style.display = 'inline-flex';
+        btnPos.textContent = posObj.label;
+        btnZoom.style.display = 'inline-flex';
+        btnClr.style.display = 'inline-flex';
+      } else {
+        img.style.display = 'none';
+        ph.style.display = 'block';
+        box.classList.remove('has-img');
+        btnPos.style.display = 'none';
+        btnZoom.style.display = 'none';
+        btnClr.style.display = 'none';
+      }
+    }
+
+    /* ================================================================
+       РАСЧЁТ СТАТОВ ДЛЯ ДОСЬЕ И ПЕЧАТНОЙ ВИЗИТКИ
+       ================================================================ */
+    function computeDossierMetrics(data) {
+      const f = data.fields || {};
+      const lvl = Number(f.level) || 1;
+      const attrs = {
+        str: Number(f.attr_str) || 0,
+        dex: Number(f.attr_dex) || 0,
+        con: Number(f.attr_con) || 0,
+        int: Number(f.attr_int) || 0,
+        wis: Number(f.attr_wis) || 0,
+        cha: Number(f.attr_cha) || 0
+      };
+      const acp = Math.abs(Number(f.armorPenalty) || 0);
+      const cap = f.acDexCap === '' || f.acDexCap === undefined ? attrs.dex : Math.min(attrs.dex, Number(f.acDexCap));
+
+      const ac = 10 + cap + profBonus(f.acProf ?? 1, lvl) + (Number(f.acItem) || 0);
+      const fort = attrs.con + profBonus(f.saveFortProf ?? 1, lvl) + (Number(f.saveFortItem) || 0);
+      const ref = attrs.dex + profBonus(f.saveRefProf ?? 1, lvl) + (Number(f.saveRefItem) || 0);
+      const will = attrs.wis + profBonus(f.saveWillProf ?? 1, lvl) + (Number(f.saveWillItem) || 0);
+      const perc = attrs.wis + profBonus(f.percProf ?? 1, lvl) + (Number(f.percItem) || 0);
+
+      const trainedSkills = [];
+      SKILLS.forEach(sk => {
+        const rank = Number(f[`sk_${sk.id}_prof`]) || 0;
+        if (rank > 0) {
+          const item = Number(f[`sk_${sk.id}_item`]) || 0;
+          const total = attrs[sk.attr] + profBonus(rank, lvl) + item - (sk.acp ? acp : 0);
+          trainedSkills.push({ name: sk.name, total, rank });
+        }
+      });
+
+      (data.lores || []).forEach(l => {
+        const name = (l.name || '').trim();
+        const rank = Number(l.prof) || 0;
+        if (name && rank > 0) {
+          const total = attrs.int + profBonus(rank, lvl) + (Number(l.item) || 0);
+          trainedSkills.push({ name, total, rank });
+        }
+      });
+
+      trainedSkills.sort((a, b) => b.total - a.total || b.rank - a.rank);
+
+      return { lvl, attrs, ac, fort, ref, will, perc, trainedSkills };
+    }
+
+    function buildCompactCardHTML(data) {
+      const f = data.fields || {};
+      const m = computeDossierMetrics(data);
+      const name = f.charName || 'Безымянный персонаж';
+      const sub = [f.ancestry, f.charClass].filter(Boolean).join(' • ') || 'Класс не указан';
+      const posObj = POS_MODES[data.portraitPosIndex || 0] || POS_MODES[0];
+
+      const attrsHtml = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `
+        <div class="pcard-attr">
+          <span>${ATTR_LABELS[k]}</span>
+          <strong>${fmtMod(m.attrs[k])}</strong>
+        </div>
+      `).join('');
+
+      const topSkillsHtml = m.trainedSkills.slice(0, 6).map(s =>
+        `<span class="pcard-chip">${esc(s.name)} <strong>${fmtMod(s.total)}</strong></span>`
+      ).join('');
+
+      const artHtml = data.portrait
+        ? `<img src="${esc(data.portrait)}" alt="${esc(name)}" style="object-position:${posObj.css}">`
+        : `<span>Нет портрета</span>`;
+
+      return `
+        <div class="pcard-cut-wrap">
+          <div class="pcard">
+            <div class="pcard-art">
+              ${artHtml}
+              <span class="pcard-art-badge">SF2E • ДОСЬЕ</span>
+            </div>
+            <div class="pcard-body">
+              <div class="pcard-top">
+                <div>
+                  <div class="pcard-kicker">Starfinder 2e // Визитка персонажа</div>
+                  <div class="pcard-name">${esc(name)}</div>
+                  <div class="pcard-sub">${esc(sub)}</div>
+                </div>
+                <div class="pcard-lvl">Ур. ${m.lvl}</div>
+              </div>
+
+              <div class="pcard-content">
+                ${f.tagline ? `<div class="pcard-quote">«${esc(f.tagline)}»</div>` : ''}
+
+                <div class="pcard-metrics">
+                  <div class="pcard-metric"><span>КБ / AC</span><strong>${m.ac}</strong></div>
+                  <div class="pcard-metric"><span>Макс. ПЗ</span><strong>${esc(f.hpMax ?? 10)}</strong></div>
+                  <div class="pcard-metric"><span>Внимат.</span><strong>${fmtMod(m.perc)}</strong></div>
+                  <div class="pcard-metric"><span>Скорость</span><strong>${esc(f.speed || '25 фт.')}</strong></div>
+                </div>
+
+                <div class="pcard-attrs">${attrsHtml}</div>
+
+                ${topSkillsHtml ? `
+                  <div>
+                    <div class="pcard-section-label">Сильные стороны</div>
+                    <div class="pcard-chips">${topSkillsHtml}</div>
+                  </div>
+                ` : ''}
+
+                ${f.notes ? `
+                  <div style="flex:1; display:flex; flex-direction:column;">
+                    <div class="pcard-section-label">О персонаже</div>
+                    <div class="pcard-bio">${esc(f.notes)}</div>
+                  </div>
+                ` : ''}
+
+                <div class="pcard-foot">
+                  <span>${f.playerName ? `Игрок: <strong>${esc(f.playerName)}</strong>` : 'Игрок: _____________'}</span>
+                  <span>${[f.background, f.deity].filter(Boolean).map(esc).join(' • ')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildFullDossierA4HTML(data) {
+      const f = data.fields || {};
+      const m = computeDossierMetrics(data);
+      const name = f.charName || 'Безымянный персонаж';
+      const sub = [f.ancestry, f.charClass, `Уровень ${m.lvl}`].filter(Boolean).join(' • ');
+      const posObj = POS_MODES[data.portraitPosIndex || 0] || POS_MODES[0];
+
+      const attrsHtml = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `
+        <div class="pcard-attr">
+          <span>${ATTR_LABELS[k]}</span>
+          <strong style="font-size:14px; padding:4px 0;">${fmtMod(m.attrs[k])}</strong>
+        </div>
+      `).join('');
+
+      const skillsHtml = m.trainedSkills.length
+        ? m.trainedSkills.map(s => `<span class="pcard-chip" style="font-size:9.5px; padding:2px 6px;">${esc(s.name)} <strong>${fmtMod(s.total)}</strong></span>`).join('')
+        : '<span style="color:#64748b; font-size:9px;">Навыки пока не отмечены.</span>';
+
+      const attacks = (data.attacks || []).filter(a => (a.name || '').trim());
+      const feats = (data.feats || []).filter(ft => (ft.name || '').trim());
+
+      const combatHtml = attacks.length
+        ? attacks.map(a => `<div class="pdossier-list-item"><strong>${esc(a.name)}</strong> ${a.bonus ? `(${esc(a.bonus)})` : ''} ${a.dmg ? `— ${esc(a.dmg)}` : ''} ${a.traits ? `<span style="color:#475569;">[${esc(a.traits)}]</span>` : ''}</div>`).join('')
+        : '<span style="color:#64748b; font-size:9px;">Вооружение не указано.</span>';
+
+      const featsHtml = feats.length
+        ? feats.slice(0, 8).map(ft => `<div class="pdossier-list-item"><strong>${esc(ft.name)}</strong> <span style="color:#0369a1;">(${esc(ft.type || 'Черта')})</span>${ft.desc ? ` — ${esc(ft.desc.slice(0, 120))}${ft.desc.length > 120 ? '…' : ''}` : ''}</div>`).join('')
+        : '<span style="color:#64748b; font-size:9px;">Черты пока не добавлены.</span>';
+
+      const artHtml = data.portrait
+        ? `<img src="${esc(data.portrait)}" alt="${esc(name)}" style="object-position:${posObj.css}">`
+        : `<span>Портрет не загружен</span>`;
+
+      return `
+        <div class="pdossier-a4">
+          <div class="pdossier-banner">
+            <div class="print-banner-brand">STARFINDER <span>2E</span> // ЛИЧНОЕ ДОСЬЕ</div>
+            <div class="print-banner-sub">${f.playerName ? `Игрок: ${esc(f.playerName)}` : 'Карточка персонажа'}</div>
+          </div>
+
+          <div class="pdossier-hero">
+            <div class="pdossier-portrait">${artHtml}</div>
+            <div class="pdossier-summary">
+              <div class="pdossier-title-box">
+                <h1>${esc(name)}</h1>
+                <div class="pdossier-title-sub">${esc(sub)}</div>
+              </div>
+
+              ${f.tagline ? `<div class="pcard-quote" style="font-size:10.5px; padding:6px 10px;">«${esc(f.tagline)}»</div>` : ''}
+
+              <div class="pdossier-meta-grid">
+                <div class="pdossier-meta-item"><strong>Предыстория</strong>${esc(f.background || '—')}</div>
+                <div class="pdossier-meta-item"><strong>Родной мир / Вера</strong>${esc(f.deity || '—')}</div>
+                <div class="pdossier-meta-item"><strong>Размер и чувства</strong>${esc(f.size || 'Средний')}${f.senses ? `, ${esc(f.senses)}` : ''}</div>
+                <div class="pdossier-meta-item"><strong>Признаки и языки</strong>${esc(f.traits || '—')}</div>
+              </div>
+
+              <div class="pcard-metrics">
+                <div class="pcard-metric"><span>Класс брони</span><strong>${m.ac}</strong></div>
+                <div class="pcard-metric"><span>Макс. ПЗ</span><strong>${esc(f.hpMax ?? 10)}</strong></div>
+                <div class="pcard-metric"><span>Внимательность</span><strong>${fmtMod(m.perc)}</strong></div>
+                <div class="pcard-metric"><span>Скорость</span><strong>${esc(f.speed || '25 фт.')}</strong></div>
+              </div>
+
+              <div class="pcard-metrics" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="pcard-metric"><span>Стойкость</span><strong>${fmtMod(m.fort)}</strong></div>
+                <div class="pcard-metric"><span>Реакция</span><strong>${fmtMod(m.ref)}</strong></div>
+                <div class="pcard-metric"><span>Воля</span><strong>${fmtMod(m.will)}</strong></div>
+              </div>
+
+              <div class="pcard-attrs">${attrsHtml}</div>
+            </div>
+          </div>
+
+          <div class="pdossier-two-col">
+            <div class="pdossier-box">
+              <div class="pdossier-box-head">Изученные навыки и знания</div>
+              <div class="pcard-chips">${skillsHtml}</div>
+            </div>
+            <div class="pdossier-box">
+              <div class="pdossier-box-head">Основное вооружение</div>
+              ${combatHtml}
+            </div>
+          </div>
+
+          <div class="pdossier-box">
+            <div class="pdossier-box-head">Ключевые черты и особенности</div>
+            ${featsHtml}
+          </div>
+
+          <div class="pdossier-box" style="flex:1;">
+            <div class="pdossier-box-head">Биография, характер и заметки</div>
+            <div class="pdossier-bio-full">${f.notes ? esc(f.notes) : '<span style="color:#94a3b8;">Место для заметок о персонаже...</span>'}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function printActiveDossier() {
+      if (!activeDossierData) return;
+      const format = document.getElementById('dossierPrintFormat').value;
+      const target = document.getElementById('printableDossier');
+      target.innerHTML = format === 'a4'
+        ? buildFullDossierA4HTML(activeDossierData)
+        : buildCompactCardHTML(activeDossierData);
+
+      document.body.classList.add('printing-dossier');
+      window.print();
+    }
+
+    function printPartyCards() {
+      const all = [...repoRoster, ...localRoster];
+      if (!all.length) {
+        alert('В галерее пока нет персонажей. Сохраните текущего героя или добавьте JSON-файлы отряда.');
+        return;
+      }
+      const target = document.getElementById('printableDossier');
+      target.innerHTML = all.map(item => buildCompactCardHTML(item.data || {})).join('');
+      document.body.classList.add('printing-dossier');
+      window.print();
+    }
+
+    /* ================================================================
+       ДОСЬЕ, LIGHTBOX И ГАЛЕРЕЯ ПЕРСОНАЖЕЙ
+       ================================================================ */
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openLightbox(src, caption = '') {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxModal').classList.add('open');
+    }
+
+    function buildSubtitle(data) {
+      const f = data.fields || {};
+      const parts = [
+        f.charName || 'Безымянный персонаж',
+        f.ancestry,
+        f.charClass ? `${f.charClass} (ур. ${f.level || 1})` : `ур. ${f.level || 1}`
+      ].filter(Boolean);
+      return parts.join(' • ');
+    }
+
+    function openCurrentDossier() { openDossier(collectData(), null); }
+
+    function openDossier(data, onLoadToSheet) {
+      activeDossierData = data;
+      const f = data.fields || {};
+      const m = computeDossierMetrics(data);
+      const name = f.charName || 'Безымянный персонаж';
+      const subParts = [f.ancestry, f.charClass, `Уровень ${m.lvl}`].filter(Boolean).join(' • ');
+      const posObj = POS_MODES[data.portraitPosIndex || 0] || POS_MODES[0];
+
+      const statsHtml = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `
+        <div class="dossier-stat">
+          <span>${ATTR_LABELS[k]}</span>
+          <strong>${fmtMod(m.attrs[k])}</strong>
+        </div>
+      `).join('');
+
+      const skillsHtml = m.trainedSkills.slice(0, 6).map(s =>
+        `<span class="dossier-skill-chip">${esc(s.name)} <strong>${fmtMod(s.total)}</strong></span>`
+      ).join('');
+
+      const artHtml = data.portrait
+        ? `<img src="${esc(data.portrait)}" alt="${esc(name)}" style="object-position:${posObj.css}">`
+        : `<span style="color:var(--muted); padding:20px; text-align:center">Портрет не загружен</span>`;
+
+      document.getElementById('dossierBody').innerHTML = `
+        <div class="dossier-grid">
+          <div class="dossier-art-wrap" id="dossierArtClick" title="${data.portrait ? 'Нажмите, чтобы открыть на весь экран' : ''}">
+            ${artHtml}
+          </div>
+          <div>
+            <h3 class="dossier-name">${esc(name)}</h3>
+            <div class="dossier-sub">${esc(subParts)}${f.playerName ? ` • Игрок: ${esc(f.playerName)}` : ''}</div>
+            ${f.tagline ? `<div class="dossier-quote">«${esc(f.tagline)}»</div>` : ''}
+
+            <div class="dossier-meta-pills">
+              <div class="dossier-pill"><strong>КБ:</strong> ${m.ac}</div>
+              <div class="dossier-pill"><strong>ПЗ:</strong> ${esc(f.hpCur ?? 10)} / ${esc(f.hpMax ?? 10)}</div>
+              <div class="dossier-pill"><strong>Внимат.:</strong> ${fmtMod(m.perc)}</div>
+              <div class="dossier-pill"><strong>Скорость:</strong> ${esc(f.speed || '25 фт.')}</div>
+              ${f.background ? `<div class="dossier-pill"><strong>Прошлое:</strong> ${esc(f.background)}</div>` : ''}
+              ${f.deity ? `<div class="dossier-pill"><strong>Мир / Вера:</strong> ${esc(f.deity)}</div>` : ''}
+            </div>
+
+            <div class="dossier-stats-row">${statsHtml}</div>
+
+            ${skillsHtml ? `
+              <div style="font-size:11px; text-transform:uppercase; color:var(--muted); margin-bottom:5px; font-weight:700">Сильные стороны</div>
+              <div class="dossier-skills-tags">${skillsHtml}</div>
+            ` : ''}
+
+            <div style="font-size:11px; text-transform:uppercase; color:var(--muted); margin-bottom:5px; font-weight:700">Биография и заметки</div>
+            <div class="dossier-bio">${f.notes ? esc(f.notes) : '<span style="color:var(--muted)">Заметки пока не заполнены.</span>'}</div>
+          </div>
+        </div>
+      `;
+
+      if (data.portrait) {
+        document.getElementById('dossierArtClick').onclick = () => openLightbox(data.portrait, buildSubtitle(data));
+      }
+
+      const loadBtn = document.getElementById('dossierLoadBtn');
+      if (onLoadToSheet) {
+        loadBtn.style.display = 'inline-flex';
+        loadBtn.onclick = () => {
+          onLoadToSheet();
+          closeModal('dossierModal');
+          closeModal('galleryModal');
+        };
+      } else {
+        loadBtn.style.display = 'none';
+      }
+
+      document.getElementById('dossierModal').classList.add('open');
+    }
+
+    function loadLocalRoster() {
+      try {
+        localRoster = JSON.parse(localStorage.getItem(ROSTER_KEY) || '[]');
+        if (!Array.isArray(localRoster)) localRoster = [];
+      } catch { localRoster = []; }
+      updateRosterBadge();
+    }
+
+    function persistLocalRoster() {
+      try {
+        localStorage.setItem(ROSTER_KEY, JSON.stringify(localRoster));
+      } catch {
+        alert('Недостаточно места в памяти браузера. Скачайте старых персонажей в JSON и удалите лишних из галереи.');
+      }
+      updateRosterBadge();
+    }
+
+    function updateRosterBadge() {
+      document.getElementById('rosterCount').textContent = repoRoster.length + localRoster.length;
+    }
+
+    async function loadRepoParty() {
+      if (location.protocol === 'file:') return;
+      try {
+        const res = await fetch('./party.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const manifest = await res.json();
+        if (!Array.isArray(manifest)) return;
+
+        const loaded = await Promise.all(manifest.map(async entry => {
+          const path = typeof entry === 'string' ? entry : entry.file;
+          if (!path) return null;
+          try {
+            const r = await fetch(path, { cache: 'no-store' });
+            if (!r.ok) return null;
+            return { id: `repo_${path}`, source: 'repo', data: await r.json() };
+          } catch { return null; }
+        }));
+        repoRoster = loaded.filter(Boolean);
+        updateRosterBadge();
+      } catch { /* party.json отсутствует */ }
+    }
+
+    function saveCurrentToRoster() {
+      const data = collectData();
+      const id = currentRosterId || ('char_' + Date.now());
+      currentRosterId = id;
+      const idx = localRoster.findIndex(c => c.id === id);
+      const entry = { id, updatedAt: Date.now(), data };
+      if (idx >= 0) localRoster[idx] = entry;
+      else localRoster.unshift(entry);
+      persistLocalRoster();
+      renderGallery();
+      showToast('Персонаж сохранён в галерее');
+    }
+
+    function createBlankCharacter() {
+      if (!confirm('Создать нового пустого персонажа? Текущего при желании сначала сохраните в галерее или JSON.')) return;
+      currentRosterId = null;
+      localStorage.removeItem(STORAGE_KEY);
+      applyData({});
+      document.querySelectorAll('[data-field]').forEach(el => {
+        if (el.type === 'checkbox') el.checked = (el.dataset.field === 'hp1');
+        else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else if (el.type === 'number') el.value = (el.id === 'level' ? 1 : (el.dataset.field === 'hpMax' || el.dataset.field === 'hpCur' ? 10 : (el.dataset.field === 'credits' ? 150 : 0)));
+        else el.value = (el.dataset.field === 'speed' ? '25 фт.' : '');
+      });
+      document.querySelector('[data-field="size"]').value = 'Средний';
+      document.getElementById('classDcAttr').value = 'dex';
+      document.getElementById('spellAttr').value = 'wis';
+      ['acProf', 'saveFortProf', 'saveRefProf', 'saveWillProf', 'percProf', 'classDcProf'].forEach(id => document.getElementById(id).value = '1');
+      portraitDataUrl = '';
+      portraitPosIndex = 0;
+      renderPortrait();
+      recalculate();
+      scheduleSave();
+      closeModal('galleryModal');
+      showToast('Создан чистый лист');
+    }
+
+    async function importBatchToRoster(e) {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      let added = 0;
+      for (const file of files) {
+        try {
+          const data = JSON.parse(await file.text());
+          localRoster.unshift({ id: 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), updatedAt: Date.now(), data });
+          added++;
+        } catch { /* skip */ }
+      }
+      e.target.value = '';
+      if (added) {
+        persistLocalRoster();
+        renderGallery();
+        showToast(`Добавлено персонажей: ${added}`);
+      }
+    }
+
+    function deleteFromRoster(id) {
+      if (!confirm('Удалить этого персонажа из галереи браузера?')) return;
+      localRoster = localRoster.filter(c => c.id !== id);
+      if (currentRosterId === id) currentRosterId = null;
+      persistLocalRoster();
+      renderGallery();
+    }
+
+    function openGallery() {
+      renderGallery();
+      document.getElementById('galleryModal').classList.add('open');
+    }
+
+    function renderGallery() {
+      const body = document.getElementById('galleryBody');
+      body.innerHTML = '';
+
+      const renderSection = (title, items, isRepo) => {
+        const h = document.createElement('h3');
+        h.className = 'gallery-section-title';
+        h.textContent = title;
+        body.appendChild(h);
+
+        if (!items.length) {
+          const p = document.createElement('p');
+          p.style.cssText = 'color:var(--muted); font-size:13px; margin:0 0 18px;';
+          p.textContent = 'Пока пусто. Нажмите «⭐ Сохранить текущего» или добавьте файлы .json других игроков.';
+          body.appendChild(p);
+          return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'gallery-grid';
+
+        items.forEach(item => {
+          const d = item.data || {};
+          const f = d.fields || {};
+          const name = f.charName || 'Безымянный персонаж';
+          const sub = [f.ancestry, f.charClass].filter(Boolean).join(' • ') || 'Класс не указан';
+          const posObj = POS_MODES[d.portraitPosIndex || 0] || POS_MODES[0];
+
+          const card = document.createElement('div');
+          card.className = 'char-card';
+          card.innerHTML = `
+            <div class="char-card-art">
+              ${d.portrait
+                ? `<img src="${esc(d.portrait)}" alt="${esc(name)}" style="object-position:${posObj.css}">`
+                : `<span>Нет портрета</span>`}
+              ${isRepo ? `<span class="char-card-tag">Кампания</span>` : ''}
+              <span class="char-card-lvl">Ур. ${esc(f.level || 1)}</span>
+            </div>
+            <div class="char-card-info">
+              <div class="char-card-name">${esc(name)}</div>
+              <div class="char-card-sub">${esc(sub)}</div>
+              ${f.tagline ? `<div class="char-card-quote">«${esc(f.tagline)}»</div>` : ''}
+            </div>
+            <div class="char-card-actions">
+              <button class="btn-dossier">🎭 Досье</button>
+              <button class="btn-open primary">📄 Лист</button>
+              ${!isRepo ? `<button class="btn-del danger icon-only" title="Удалить из галереи">✕</button>` : ''}
+            </div>
+          `;
+
+          const loadFn = () => {
+            currentRosterId = isRepo ? null : item.id;
+            applyData(d);
+            scheduleSave();
+            showToast(`Открыт лист: ${name}`);
+          };
+
+          card.querySelector('.char-card-art').onclick = () => openDossier(d, loadFn);
+          card.querySelector('.btn-dossier').onclick = () => openDossier(d, loadFn);
+          card.querySelector('.btn-open').onclick = () => { loadFn(); closeModal('galleryModal'); };
+          if (!isRepo) card.querySelector('.btn-del').onclick = () => deleteFromRoster(item.id);
+
+          grid.appendChild(card);
+        });
+
+        body.appendChild(grid);
+      };
+
+      if (repoRoster.length) renderSection('Персонажи кампании (опубликованы на сайте)', repoRoster, true);
+      renderSection('Мои персонажи (сохранены в этом браузере)', localRoster, false);
+    }
+
+    /* ================================================================
+       ПЕЧАТЬ ЛИСТА, ПРЕДПРОСМОТР, СОХРАНЕНИЕ И JSON
+       ================================================================ */
+    function updatePrintOptions() {
+      const showSpells = document.getElementById('togglePrintSpells').checked;
+      document.body.classList.toggle('hide-spells-print', !showSpells);
+    }
+
+    function togglePrintPreview() {
+      syncPrintMirrors();
+      const isPreview = document.body.classList.toggle('print-preview');
+      const btn = document.getElementById('btnPreview');
+      btn.classList.toggle('active-mode', isPreview);
+      btn.textContent = isPreview ? '✏️ Редактировать' : '👁️ Вид A4';
+    }
+
+    function printSheet() {
+      document.body.classList.remove('printing-dossier');
+      syncPrintMirrors();
+      updatePrintOptions();
+      window.print();
+    }
+
+    function collectData() {
+      const fields = {};
+      document.querySelectorAll('[data-field]').forEach(el => {
+        fields[el.dataset.field] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+
+      const lores = [...document.querySelectorAll('#loreList .dyn-row')].map(r => ({
+        name: r.querySelector('.lore-name').value,
+        prof: r.querySelector('.lore-prof').value,
+        item: r.querySelector('.lore-item').value
+      }));
+
+      const attacks = [...document.querySelectorAll('#attacksList .dyn-row')].map(r => ({
+        name: r.querySelector('.atk-name').value,
+        bonus: r.querySelector('.atk-bonus').value,
+        dmg: r.querySelector('.atk-dmg').value,
+        ammo: r.querySelector('.atk-ammo').value,
+        traits: r.querySelector('.atk-traits').value
+      }));
+
+      const feats = [...document.querySelectorAll('#featsList .dyn-row')].map(r => ({
+        name: r.querySelector('.feat-name').value,
+        type: r.querySelector('.feat-type').value,
+        desc: r.querySelector('.feat-desc').value
+      }));
+
+      const inventory = [...document.querySelectorAll('#inventoryList .dyn-row')].map(r => ({
+        name: r.querySelector('.item-name').value,
+        qty: r.querySelector('.item-qty').value,
+        bulk: r.querySelector('.item-bulk').value,
+        note: r.querySelector('.item-note').value
+      }));
+
+      const spells = [...document.querySelectorAll('#spellsList .dyn-row')].map(r => ({
+        rank: r.querySelector('.sp-rank').value,
+        name: r.querySelector('.sp-name').value,
+        act: r.querySelector('.sp-act').value,
+        desc: r.querySelector('.sp-desc').value
+      }));
+
+      return { version: 2, fields, portrait: portraitDataUrl, portraitPosIndex, lores, attacks, feats, inventory, spells };
+    }
+
+    function applyData(data) {
+      if (!data) return;
+      if (data.fields) {
+        document.querySelectorAll('[data-field]').forEach(el => {
+          const key = el.dataset.field;
+          if (key in data.fields) {
+            if (el.type === 'checkbox') el.checked = Boolean(data.fields[key]);
+            else el.value = data.fields[key];
+          }
+        });
+      }
+
+      portraitDataUrl = data.portrait || '';
+      portraitPosIndex = Number(data.portraitPosIndex) || 0;
+      renderPortrait();
+
+      document.getElementById('loreList').innerHTML = '';
+      (data.lores?.length ? data.lores : [{ name: '', prof: 1, item: 0 }]).forEach(addLoreRow);
+
+      document.getElementById('attacksList').innerHTML = '';
+      (data.attacks?.length ? data.attacks : [{}]).forEach(addAttackRow);
+
+      document.getElementById('featsList').innerHTML = '';
+      (data.feats?.length ? data.feats : [{}]).forEach(addFeatRow);
+
+      document.getElementById('inventoryList').innerHTML = '';
+      (data.inventory?.length ? data.inventory : [{ qty: 1 }]).forEach(addItemRow);
+
+      document.getElementById('spellsList').innerHTML = '';
+      (data.spells?.length ? data.spells : [{}]).forEach(addSpellRow);
+
+      document.querySelectorAll('textarea').forEach(autoResizeTextarea);
+      recalculate();
+    }
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        try {
+          const data = collectData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          if (currentRosterId) {
+            const idx = localRoster.findIndex(c => c.id === currentRosterId);
+            if (idx >= 0) {
+              localRoster[idx].data = data;
+              localRoster[idx].updatedAt = Date.now();
+              localStorage.setItem(ROSTER_KEY, JSON.stringify(localRoster));
+            }
+          }
+        } catch (e) { console.warn('Ошибка сохранения:', e); }
+      }, 300);
+    }
+
+    function exportJSON() {
+      const data = collectData();
+      const rawName = (data.fields.charName || 'starfinder2e_character').trim().replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${rawName}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Файл персонажа скачан');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          currentRosterId = null;
+          applyData(JSON.parse(ev.target.result));
+          scheduleSave();
+          showToast('Персонаж загружен');
+        } catch { alert('Ошибка чтения JSON файла.'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function resetSheet() {
+      if (!confirm('Очистить текущий лист персонажа?')) return;
+      currentRosterId = null;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    document.addEventListener('input', e => {
+      if (e.target.tagName === 'TEXTAREA') autoResizeTextarea(e.target);
+      recalculate();
+      scheduleSave();
+    });
+
+    document.addEventListener('change', () => {
+      recalculate();
+      scheduleSave();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        ['lightboxModal', 'dossierModal', 'galleryModal'].forEach(closeModal);
+      }
+    });
+
+    window.addEventListener('beforeprint', () => {
+      if (!document.body.classList.contains('printing-dossier')) {
+        syncPrintMirrors();
+        updatePrintOptions();
+      }
+    });
+
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing-dossier');
+    });
+
+    /* Запуск */
+    initStaticUI();
+    loadLocalRoster();
+    loadRepoParty();
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try { applyData(JSON.parse(saved)); }
+      catch { applyData({}); }
+    } else {
+      addLoreRow({ name: 'Знания (Космос)', prof: 1, item: 0 });
+      addAttackRow();
+      addFeatRow();
+      addItemRow({ name: 'Комлинк', qty: 1, bulk: 'L' });
+      addSpellRow();
+      recalculate();
+    }
+  </script>
+</body>
+</html>
